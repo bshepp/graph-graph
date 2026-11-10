@@ -2952,7 +2952,7 @@ front at a roughly constant density per unit length. But the front itself length
 than sqrt(N) at beta 0.5 (boundary edges / sqrt N: 5.0 at 2^15 to 7.3 at 2^19; at beta 0.75,
 4.2 to 4.7). A remainder proportional to a boundary that its own curvature roughens is a
 feedback, and four seeds over four octaves cannot say whether it settles or runs away. That
-is the open question, now sharper: BRANCHES' `disloc` row.
+is the open question, now sharper: BRANCHES' `disloc` row. *(Wave 10, below: over 2^18-2^22 it runs away at both betas.)*
 
 **W9-b, `pent`: on average the net curvature sets the disc, but independent defects do not
 cancel ball by ball.** Where the two laws differ by more than 10%, the net law sits at 0.974
@@ -3002,6 +3002,63 @@ it is not evidence that a rule without such bookkeeping would find it.
 
 Reproduce: `python sheet_variants.py --scan9 --jobs 24`; `--read9 CSV`;
 `python sheet_variants.py --validate`; `python sheet_sampler_audit.py`.
+
+### Wave 10 (run 2026-11-10): `disloc`'s leftover feeds back -- the boundary accelerates at both betas
+
+*Pre-registration `docs/superpowers/specs/2026-10-19-wave10-preregistration.md` (commit
+a895acb, before any registered growth). `disloc`, beta 0.5 and 0.75, seeds 1100-1107, to
+2^22 = 4,194,304 nodes; CSV `results/sheet_variants_w10_20261110_080332.csv`, log
+`results/aws_logs_20261110/w10.log`, read with `--read10`.*
+
+**Deviation from the registration, disclosed.** The registration names jaga. A run was
+launched there on 2026-10-19 and its output was never read; jaga has since been taken
+offline for instability. The owner approved AWS instead (2026-11-09). The 16 growths were
+re-run from the registered commit on one EC2 r7a.8xlarge (32 cores, 246 GB; Python 3.12,
+numpy 2.4.2), `--scan10 --jobs 16`, 08:03-08:34 UTC, about 1,800 s per growth. Before the
+run, three 30,000-node growths (`disloc` at both betas and `sheet`, seed 1100) hashed
+identical on the instance and on the workstation, so the venue does not change the graphs.
+The memory stop rule was kept and never fired (lowest available memory 168 GB). Nothing in
+the readings or the growth code changed. If the jaga CSV is ever recovered, it should match
+this one row for row.
+
+| reading | beta 0.5 | prediction | beta 0.75 | prediction |
+|---|---|---|---|---|
+| cell verdict | **CROSSOVER** (8/8 crossed; B/sqrtN 13.7-14.0, x2.13-2.20 over 2^18 -> 2^22; eccentricity exponent 0.29-0.31) | held (95%) | **UNDECIDED** (8/8 "neither"; B/sqrtN 5.66-5.73, x1.24-1.29; exponent 0.43) | held (45%) |
+| feedback | **ACCELERATING** 8/8 (octave factors 1.13-1.17 -> 1.27-1.29) | held (75%) | **ACCELERATING** 8/8 (1.02-1.05 -> 1.09-1.11) | held (70%) |
+| remainder per boundary edge, 2^20 -> 2^22 | 189/72,064 -> 604/227,644, ratio 1.01: **BOUNDARY-PROPORTIONAL** | held (60%) | 26/39,762 -> 68/93,223, ratio 1.12: **BOUNDARY-PROPORTIONAL** | held (55%) |
+| net disc law (radii 10-500) | **MISSED** (94/136 = 69%) | held (65%) | **HOLDS** (144/144) | held (70%) |
+
+All eight registered calls held. No growth stalled and none has a dead corner.
+
+**What it says.** The reading registered for this outcome: local cancellation with a
+remainder carried on the boundary delays the crossover and does not prevent it. At beta 0.5
+the boundary grows by a factor that itself rises every octave, to 1.27-1.29 at the last one
+(a boundary proportional to the area would give sqrt 2 = 1.41). At beta 0.75 the same thing
+happens three to four times more slowly: the per-octave factor climbs from about 1.04 to
+1.10 with no sign of levelling, the four-octave ratio sits just under the 1.3 that would
+read "crossed", and every one of the eight growths left the flat window that seven of eight
+wave 9 growths were still inside at 2^20. Wave 9's "FLAT, marginally" at beta 0.75 was a
+size, not a phase. The remainder itself stays a constant 0.0027 per boundary edge at beta
+0.5 and about 0.0007 at 0.75: it is a boundary quantity, as the follow-up found, and its
+density per node keeps falling.
+
+**What it does not say.**
+- beta 0.75 has not crossed by the frozen rule. UNDECIDED is the verdict; "will cross" is
+  an extrapolation of four accelerating octaves.
+- beta 1.0 was not grown past 2^20. Its remainder there was 0-2, and whether the same
+  feedback starts at a larger size is untested. So "every beta eventually crosses" is still
+  open; what is excluded is a flat phase beginning between 0.5 and 0.75.
+- At beta 0.75 the centre's ball follows the net-curvature law at every radius read
+  (144/144, radii up to 500) while the boundary, at a radius near 1,100, is lengthening.
+  With 68 unpaired cones in 33 million nodes, net curvature is a small source. The disc law
+  does not read the radii where the excess is, so this wave cannot say whether the
+  boundary's growth is curvature or roughness. A candidate, mine and untested: the ~6,800
+  bound 5-7 pairs per growth are dislocations, which carry strain without net curvature.
+- Eight seeds per cell; one variant; one rule constant.
+
+Reproduce: `python sheet_variants.py --scan10 --jobs 16` (about 30 minutes on 16 fast cores,
+about 80 GB peak); `python sheet_variants.py --read10
+results/sheet_variants_w10_20261110_080332.csv`.
 
 ## Supporting-literature reproductions (2026-10-18, side quests, not pre-registered)
 
