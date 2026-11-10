@@ -19,11 +19,13 @@ hand-coded physics, baked-in spatial coordinates, or pre-programmed correlations
 - **Rules are strictly local.** Every function in [rules.py](rules.py) may only read a
   node's own state and its immediate neighbors (and incident edge weights). No global
   reductions, no distance-`r>1` lookups inside a rule. New rules must follow this.
-- **Two simulation backends, identical semantics.** [simulation.py](simulation.py) is
+- **Two simulation backends, the same rules.** [simulation.py](simulation.py) is
   the NetworkX reference (≤~10K nodes). [simulation_fast.py](simulation_fast.py) is the
   sparse-matrix vectorized path (≤~500K nodes) — see [SCALING.md](SCALING.md). When you
-  change a rule, update **both** backends and keep their behavior equivalent for the
-  same seed/parameters.
+  change a rule, update **both** backends and run `python simulation_fast.py --validate`.
+  They are never bit-identical for a seed (different RNG order): deterministic rules agree
+  exactly, random ones statistically, and the batched `triadic` builds clustering 2-6% more
+  slowly than the sequential reference (a bounded, documented difference).
 - **Determinism via `--seed`.** Every entry-point CLI accepts `--seed`; reproducibility
   matters for this project. New scripts should do the same and seed both `random` and
   `numpy.random`. (Known gaps, not yet fixed: `measure.py` and `visualize.py` sample with
@@ -81,8 +83,8 @@ Analysis scripts (`measure.py`, `visualize.py`, `dimension.py`) all take a
   (known-answer controls); run the one for any module you touch. Key ones:
   `dimension.py` (estimator vs. graphs of known dimension), `window_stability.py`,
   `braket_walks.py` (walks vs. analytic expectations), `async_engine.py`,
-  `causal_sets.py`, `sheet_growth.py`, and `sheet_variants.py` (default generator
-  unchanged).
+  `causal_sets.py`, `sheet_growth.py`, `sheet_variants.py` (default generator
+  unchanged), and `simulation_fast.py` (fast rules vs. the NetworkX reference).
 
 ## Pitfalls
 

@@ -1427,6 +1427,19 @@ substrate that has one, all four predictions hold on both substrates:
 
 (Triangular and sheet numbers are identical to two decimals; one column shown.)
 
+*Re-run 2026-11-10 after a backend fix (not pre-registered; same command, seeds 0-2).* The
+runs above used the fast backend, whose `triadic` and `rewire` merged two rewires that chose
+the same new edge in one step: an edge was lost each time (7.6% of edges over 1000 `triadic`
+steps on a 1000-node random graph, where the reference rule conserves them) and the
+adjacency briefly held an entry of 2. Fixed in `simulation_fast.py` (duplicate proposals are
+dropped; `python simulation_fast.py --validate` checks conservation and compares both
+backends). With the fix every reading in the table stands: `triadic` 0.98 → 0.01-0.02
+defined in all six runs, UNSTABLE at step 20, median `d_eff` among the survivors 6.6-7.7
+(triangular) and 6.3-6.6 (sheet; the banked 5.5 moved, on 4-8 surviving nodes); `rewire`
+0.98 → 0.00 with at most 3 of 500 sampled nodes defined at step 20. No other banked result
+used the fast `triadic` or `rewire` (the barrier, censorship, throat and long-run collapse
+runs call `rules.py`); `sweep.py` output is affected in the same small way.
+
 `triadic` is worth a sentence. It does not merely thin the field: within 20 steps the
 median drift turns *negative* (-0.13, then -0.25, -0.33 by step 60 -- balls growing
 slower than a power law at large radius, the fabric crumpling locally) and by step 200 it

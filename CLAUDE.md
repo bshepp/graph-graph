@@ -86,12 +86,15 @@ stages.
   and edge `weight` (float, used by `reinforcement`). This locality is an invariant — no
   global reductions or distance-`r>1` reads inside a rule.
 
-- **Two backends, identical semantics.** `simulation.py` is the NetworkX reference
+- **Two backends, the same rules.** `simulation.py` is the NetworkX reference
   implementation. `simulation_fast.py` reimplements every rule as vectorized sparse-matrix
   ops in the `FastGraph` class (CSR adjacency + dense state arrays; e.g. `A @ active`
   counts active neighbors, a one-hot multiply does the majority vote). When you change a
-  rule's behavior, **change it in both files** and keep them equivalent for the same
-  seed/params. `FAST_RULES` maps rule keys to `FastGraph` method names.
+  rule's behavior, **change it in both files**, then run `python simulation_fast.py
+  --validate`. The backends are never bit-identical for a seed (different RNG order):
+  deterministic rules agree exactly, random ones statistically, and the batched
+  `triadic` builds clustering 2-6% more slowly than the sequential reference (bounded in
+  the self-check). `FAST_RULES` maps rule keys to `FastGraph` method names.
 
 - **Shared output contract.** `run_simulation` and `run_fast_simulation` return the same
   dict shape — `{'snapshots', 'metrics', 'final_graph', 'params'}` — so `measure.py`,

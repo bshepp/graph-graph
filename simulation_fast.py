@@ -160,6 +160,7 @@ class FastGraph:
             valid_indices = np.where(valid)[0]
             valid[valid_indices[~sub_valid]] = False
 
+        valid = self._first_per_pair(us, new_vs, valid)
         if not valid.any():
             return
 
@@ -190,6 +191,29 @@ class FastGraph:
         )
         self.degrees = np.asarray(self.A.sum(axis=1)).flatten()
 
+    def _first_per_pair(self, a: np.ndarray, b: np.ndarray,
+                        valid: np.ndarray) -> np.ndarray:
+        """Keep only the first valid proposal for each unordered pair {a, b}.
+
+        Two rewires in one step can propose the same new edge (twice from one
+        endpoint, or once from each). Building the CSR matrix from both would
+        sum them into one entry of value 2: an edge is lost and the adjacency
+        stops being binary. The later proposals are dropped (their edges are
+        simply not rewired this step), as the sequential reference does when
+        it finds the target already adjacent.
+        """
+        out = valid.copy()
+        idx = np.where(valid)[0]
+        if len(idx) < 2:
+            return out
+        lo = np.minimum(a[idx], b[idx]).astype(np.int64)
+        hi = np.maximum(a[idx], b[idx]).astype(np.int64)
+        _, first = np.unique(lo * self.n_nodes + hi, return_index=True)
+        dup = np.ones(len(idx), dtype=bool)
+        dup[first] = False
+        out[idx[dup]] = False
+        return out
+
     def _random_neighbors(self, nodes: np.ndarray) -> np.ndarray:
         """For each node, return a uniformly random neighbor index, or -1 if
         the node is isolated. Used for friend-of-friend sampling."""
@@ -207,8 +231,12 @@ class FastGraph:
     def triadic_closure(self, rewire_prob: float = 0.05,
                         min_degree: int = 2):
         """Vectorized triadic closure: rewire selected edges' v-end to a
-        2-hop neighbor (friend-of-friend) of u. Statistically equivalent to
-        rules.triadic_closure (not bit-identical -- different RNG path)."""
+        2-hop neighbor (friend-of-friend) of u. Conserves the edge count
+        like rules.triadic_closure, but is a synchronous batch (all rewires
+        read the graph at the start of the step, and the degree floor is
+        checked against those degrees), so it is close to the sequential
+        reference, not equivalent: clustering builds 2-6% more slowly. See
+        `--validate`."""
         coo_a = self.A.tocoo()
         coo_w = self.weights.tocoo()
         upper = coo_a.row < coo_a.col
@@ -234,6 +262,7 @@ class FastGraph:
             adj = np.asarray(self.A[su[valid], w[valid]]).ravel()
             vi = np.where(valid)[0]
             valid[vi[adj != 0]] = False  # skip already-adjacent targets
+        valid = self._first_per_pair(su, w, valid)
         if not valid.any():
             return
 
@@ -253,9 +282,9 @@ class FastGraph:
         new_row = np.concatenate([coo_a.row[keep], rem_u, add_w])
         new_col = np.concatenate([coo_a.col[keep], add_w, rem_u])
         new_da = np.ones(len(new_row), dtype=np.float32)
-        # New edges inherit a default weight; kept edges keep theirs.
+        # The rewired edge keeps its weight (as in rules.triadic_closure).
         kept_w = coo_w.data[keep]
-        add_wt = np.full(len(rem_u), 0.5, dtype=np.float32)
+        add_wt = coo_w.data[ui][sel][valid].astype(np.float32)
         new_dw = np.concatenate([kept_w, add_wt, add_wt])
 
         shape = (n, n)
@@ -453,10 +482,132 @@ def run_fast_simulation(G: nx.Graph, rules: List[str], n_steps: int,
 # CLI
 # ======================================================================
 
+def validate() -> bool:
+    """Self-check of the fast backend against the NetworkX reference.
+
+    Three kinds of check: structural invariants every rule must keep (binary
+    symmetric adjacency, no self-loops, rewiring conserves the edge count),
+    exact agreement where a rule is deterministic (majority without noise,
+    reinforcement, prune at probability 1 with no degree floor), and
+    statistical agreement over seeds where it is not (the two backends draw
+    random numbers in a different order, so they are never bit-identical).
+    """
+    from rules import (activation_spread, edge_reinforcement, majority_vote,
+                       random_rewire, shortcut_prune, triadic_closure)
+    ok = True
+
+    def check(label: str, passed: bool, detail: str = '') -> None:
+        nonlocal ok
+        ok = ok and bool(passed)
+        print(f"  [{'PASS' if passed else 'FAIL'}] {label}{': ' + detail if detail else ''}")
+
+    def fresh(n: int, topology: str, seed: int) -> nx.Graph:
+        random.seed(seed)
+        np.random.seed(seed)
+        return create_initial_graph(n, topology, seed=seed)
+
+    def edge_set(G: nx.Graph) -> set:
+        return {(min(u, v), max(u, v)) for u, v in G.edges()}
+
+    print("[1] structural invariants (N = 3000, 300 steps)")
+    for name, kw in (('triadic_closure', {}), ('random_rewire', {'rewire_prob': 0.05}),
+                     ('shortcut_prune', {})):
+        for topo in ('small_world', 'random'):
+            fg = FastGraph(fresh(3000, topo, 0))
+            e0 = fg.A.nnz // 2
+            worst = 1.0
+            for _ in range(300):
+                getattr(fg, name)(**kw)
+                worst = max(worst, float(fg.A.data.max()))
+            sym = (fg.A != fg.A.T).nnz == 0
+            same = (fg.A.astype(bool) != fg.weights.astype(bool)).nnz == 0
+            e1 = fg.A.nnz // 2
+            count_ok = e1 <= e0 if name == 'shortcut_prune' else e1 == e0
+            check(f"{name} on {topo}",
+                  worst == 1.0 and sym and same and fg.A.diagonal().sum() == 0 and count_ok,
+                  f"edges {e0} -> {e1}, largest entry {worst:g}")
+
+    print("[2] exact agreement where the rule is deterministic (N = 500)")
+    G = fresh(500, 'small_world', 1)
+    fg, H = FastGraph(G), G.copy()
+    for _ in range(10):
+        majority_vote(H, noise=0.0)
+        fg.majority_vote(noise=0.0)
+    ref = np.array([H.nodes[n]['state'] for n in fg.node_list])
+    check("majority, noise 0, 10 steps", np.array_equal(ref, fg.state))
+
+    G = fresh(500, 'small_world', 2)
+    fg, H = FastGraph(G), G.copy()
+    for _ in range(8):
+        edge_reinforcement(H)
+        fg.edge_reinforcement()
+    W = nx.to_scipy_sparse_array(H, nodelist=fg.node_list, weight='weight', format='csr')
+    check("reinforcement, 8 steps", abs(W - fg.weights).max() < 1e-5)
+
+    G = fresh(500, 'small_world', 3)
+    fg, H = FastGraph(G), G.copy()
+    shortcut_prune(H, prune_prob=1.0, min_degree=0)
+    fg.shortcut_prune(prune_prob=1.0, min_degree=0)
+    check("prune, probability 1, no degree floor",
+          edge_set(H) == edge_set(fg.to_networkx()),
+          f"{G.number_of_edges()} -> {H.number_of_edges()} edges")
+
+    print("[3] statistical agreement over 10 seeds (N = 600; z = difference of means / SE)")
+
+    def compare(label, topo, steps, ref_step, fast_step, observe, tol):
+        a, b = [], []
+        for seed in range(10):
+            G = fresh(600, topo, 100 + seed)
+            fg, H = FastGraph(G), G.copy()
+            np.random.seed(1000 + seed)
+            for _ in range(steps):
+                ref_step(H)
+            np.random.seed(2000 + seed)
+            for _ in range(steps):
+                fast_step(fg)
+            fg_graph = fg.to_networkx()
+            a.append(observe(H))
+            b.append(observe(fg_graph))
+        a, b = np.array(a), np.array(b)
+        se = np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b))
+        diff = b.mean() - a.mean()
+        z = diff / se if se > 0 else 0.0
+        check(label, abs(diff) <= max(3 * se, tol),
+              f"reference {a.mean():.4f}, fast {b.mean():.4f}, z = {z:+.2f}")
+
+    n_active = lambda G: sum(1 for _, d in G.nodes(data=True) if d.get('active'))
+    compare("activation: active nodes after 100 steps", 'small_world', 100,
+            activation_spread, lambda fg: fg.activation_spread(), n_active, 1.0)
+    # Known difference, bounded rather than hidden: the fast rule applies a
+    # whole step's rewires at once to the graph as it stood at the start of
+    # the step, the reference applies them one by one. Clustering then builds
+    # 2-6% more slowly (measured at 30-1000 steps, N = 600) and reaches the
+    # same end state. The bound is 10% of the reference value.
+    compare("triadic: clustering after 100 steps (bound 10%, batch lags)",
+            'random', 100, triadic_closure, lambda fg: fg.triadic_closure(),
+            nx.average_clustering, 0.031)
+    compare("triadic: edge count after 100 steps", 'random', 100,
+            triadic_closure, lambda fg: fg.triadic_closure(),
+            lambda G: G.number_of_edges(), 0.0)
+    compare("rewire: clustering after 100 steps", 'small_world', 100,
+            lambda H: random_rewire(H, rewire_prob=0.02),
+            lambda fg: fg.random_rewire(rewire_prob=0.02),
+            nx.average_clustering, 0.005)
+    compare("prune: edge count after 60 steps", 'small_world', 60,
+            shortcut_prune, lambda fg: fg.shortcut_prune(),
+            lambda G: G.number_of_edges(), 2.0)
+
+    print()
+    print("PASS: fast backend" if ok else "FAIL: fast backend")
+    return ok
+
+
 def main():
     parser = argparse.ArgumentParser(
         description='Run graph-graph simulation (fast sparse path)'
     )
+    parser.add_argument('--validate', action='store_true',
+                        help='Check the fast rules against the NetworkX reference')
     parser.add_argument('--nodes', type=int, default=1000,
                         help='Number of nodes')
     parser.add_argument('--steps', type=int, default=1000,
@@ -474,6 +625,9 @@ def main():
                         help='Output pickle file')
 
     args = parser.parse_args()
+
+    if args.validate:
+        raise SystemExit(0 if validate() else 1)
 
     if args.seed is not None:
         random.seed(args.seed)
