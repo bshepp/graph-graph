@@ -82,6 +82,13 @@ peak (1.35 GB per 2^20 nodes). The run stops if free memory falls below 4 GB. A 
 pure function of its variant, beta, seed and size, so an interrupted one is grown again with
 `--resume`, which changes no result; any stop is reported.
 
+*Amendment, 2026-12-16, before any registered growth finished (scheduling only; growths,
+readings and predictions unchanged).* The run was launched at 23:04 and stopped itself at
+23:14 under the 4 GB rule when another program on the workstation took about 9 GB. Two
+growths were in progress; neither had written a row and nothing was read. The rule is now to
+yield: below 4 GB the newest growth is dropped and requeued, and nothing new starts for five
+minutes. The number of yields is reported.
+
 ## Frozen readings (`python boundary_law.py --read CSV`)
 
 - **Gate 1:** no growth stalls, and the tracked B, 5s and 7s equal the final graph's in every

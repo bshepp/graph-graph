@@ -318,12 +318,13 @@ def _work(conn, spec: Spec) -> None:
 
 
 def scan(specs: Sequence[Spec], tag: str, jobs: int, jobs_large: int, reserve: float,
-         stop_below: float = 4.0, resume: Optional[str] = None) -> str:
+         yield_below: float = 4.0, cool: float = 300.0, resume: Optional[str] = None) -> str:
     """Run the growths, largest first, one low-priority process each. A growth starts only if
     the headroom left after every running growth reaches its peak stays above `reserve` GB;
-    the whole run stops if the headroom falls below `stop_below` GB. Rows are written as they
-    land, and `resume` appends the missing growths to an earlier CSV (a growth is a pure
-    function of its spec, so an interrupted one is simply grown again)."""
+    if other programs push the headroom below `yield_below` GB, the newest growth is dropped
+    and requeued, and nothing starts for `cool` seconds. Rows are written as they land, and
+    `resume` appends the missing growths to an earlier CSV (a growth is a pure function of its
+    spec, so a dropped or interrupted one is simply grown again)."""
     import psutil
     os.environ['OPENBLAS_NUM_THREADS'] = '1'     # inherited; saves ~1.2 GB of commit each
     out = resume or f"results/boundary_law_{tag}_{time.strftime('%Y%m%d_%H%M%S')}.csv"
@@ -336,6 +337,7 @@ def scan(specs: Sequence[Spec], tag: str, jobs: int, jobs_large: int, reserve: f
     print(f"{total} growths to run ({len(done)} already in the file); headroom "
           f"{headroom_gb():.1f} GB, reserve {reserve:.1f} GB -> {out}", flush=True)
     t0, n_done, low = time.time(), 0, headroom_gb()
+    hold, n_yield = 0.0, 0
     with open(out, 'a' if resume else 'w', newline='') as f:
         w = None
         while todo or running:
@@ -370,12 +372,20 @@ def scan(specs: Sequence[Spec], tag: str, jobs: int, jobs_large: int, reserve: f
                       f"headroom {headroom_gb():.1f} GB", flush=True)
             room = headroom_gb()
             low = min(low, room)
-            if room < stop_below:
-                for p in running:
+            if room < yield_below:
+                hold = time.time() + cool
+                if running:
+                    p, (spec, _) = list(running.items())[-1]
                     p.kill()
-                print(f"STOPPED: headroom {room:.1f} GB is below {stop_below:.1f} GB; "
-                      f"{n_done}/{total} finished. Continue with --resume {out}", flush=True)
-                raise SystemExit(2)
+                    p.join()
+                    del running[p]
+                    todo = sorted(todo + [spec], key=lambda x: -x[3])
+                    n_yield += 1
+                    print(f"YIELDED {spec}: headroom {room:.1f} GB; requeued, {len(running)} still "
+                          f"running", flush=True)
+            if time.time() < hold:
+                time.sleep(2)
+                continue
             for p, (spec, _) in running.items():     # what the running growths will still take
                 try:
                     room -= max(0.0, need_gb(spec) - psutil.Process(p.pid).memory_info().rss / 2 ** 30)
@@ -401,7 +411,7 @@ def scan(specs: Sequence[Spec], tag: str, jobs: int, jobs_large: int, reserve: f
                 n_large += spec[3] == large
             time.sleep(2)
     print(f"saved: {out} ({n_done}/{total} in {(time.time() - t0) / 60:.0f} min, lowest headroom "
-          f"{low:.1f} GB, failed {failed})", flush=True)
+          f"{low:.1f} GB, yielded {n_yield}, failed {failed})", flush=True)
     return out
 
 
