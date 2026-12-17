@@ -3028,7 +3028,8 @@ this one row for row.
 | remainder per boundary edge, 2^20 -> 2^22 | 189/72,064 -> 604/227,644, ratio 1.01: **BOUNDARY-PROPORTIONAL** | held (60%) | 26/39,762 -> 68/93,223, ratio 1.12: **BOUNDARY-PROPORTIONAL** | held (55%) |
 | net disc law (radii 10-500) | **MISSED** (94/136 = 69%) | held (65%) | **HOLDS** (144/144) | held (70%) |
 
-All eight registered calls held. No growth stalled and none has a dead corner.
+All eight registered calls held. No growth stalled and none has a dead corner. *(Wave 11: two of
+eight fresh beta 0.5 growths do.)*
 
 **What it says.** The reading registered for this outcome: local cancellation with a
 remainder carried on the boundary delays the crossover and does not prevent it. At beta 0.5
@@ -3060,13 +3061,109 @@ density per node keeps falling.
   front lengthens by its turning, B^2 = b0^2 (N + (1/6) integral of n dN) with n = n7 - n5 and
   b0 read at 2^14, and the observed boundary at 2^22 is 0.989 of that at beta 0.75 (range
   0.960-1.030; 1.363 of the flat value) and 1.082 at beta 0.5 (1.016-1.165; 2.865 of flat).
-  So net curvature probably accounts for the lengthening at 0.75 and most of it at 0.5. Not
-  registered; wave 11 is drafted to test it on fresh seeds.]*
+  So net curvature probably accounts for the lengthening at 0.75 and most of it at 0.5.
+  Confirmed on fresh, registered seeds by wave 11, below: 90% of the excess at 0.75.]*
 - Eight seeds per cell; one variant; one rule constant.
 
 Reproduce: `python sheet_variants.py --scan10 --jobs 16` (about 30 minutes on 16 fast cores,
 about 80 GB peak); `python sheet_variants.py --read10
 results/sheet_variants_w10_20261110_080332.csv`.
+
+### Wave 11 (run 2026-12-17): the history of unpaired cones sets `disloc`'s boundary length at beta 0.75, and most of it at 0.5
+
+*Pre-registration `docs/superpowers/specs/2026-12-15-wave11-preregistration.md` (commit
+e4234e7, before any registered growth). 72 fresh growths (seeds 1200 and up): `relief` beta 1.0
+as the control, `disloc` at beta 0.5, 1.0, 1.25 and 1.5 to 2^20 and at 0.75 to 2^22. CSV
+`results/boundary_law_w11_20261217_072546.csv` (md5-verified copy), logs
+`results/aws_logs_20261217/`, read with `boundary_law.py --read`.*
+
+**Two amendments, both committed before any registered growth finished.** The first launch, on
+the workstation, stopped itself after ten minutes when another program took about 9 GB; the
+scheduler now yields memory instead of stopping (f8f41b4). The owner then approved cloud
+compute and all 72 growths ran on one EC2 r7a.8xlarge in 27 minutes, with no yields (c82639d).
+Eight pilot growths matched the workstation's exactly there first. Growths, readings and
+predictions never changed.
+
+**The law.** A front that advances evenly lengthens by its total turning, which Gauss-Bonnet
+fixes: 2 pi plus pi/3 per unpaired cone. With n(N) = interior 7s - interior 5s,
+
+    history law    B(N)^2 = b0^2 * (N + (1/6) * integral of n dN)
+
+with b0 read at 2^14 from the same growths and nothing fitted after that. n and B are tracked
+exactly at every event. The snapshot law uses only the final count, B^2 = b0^2 N (1 + n/12).
+
+| reading | result | prediction |
+|---|---|---|
+| gate 1 (no stall, tracked counts equal the graph's) | **PASS** 72/72 | held (97%) |
+| gate 2, `relief` beta 1.0 control | **HOLDS**, observed / predicted 1.002 [1.000, 1.005] (4.356 of flat) | held (93%) |
+| W11-a `disloc` beta 0.75, 2^22 | **HOLDS**, 1.025 [1.018, 1.031] (1.371 of flat) | held (75%) |
+| W11-a `disloc` beta 0.5, 2^20 | **SHORT**, 1.158 [1.065, 1.544] (2.020 of flat) | held (75%) |
+| W11-b beta 0.75, what lengthens the boundary | **CURVATURE** (share of the excess 0.90) | held (80%) |
+| W11-b history or snapshot | **HISTORY** (rms log error 0.025 against 0.123) | held (85%) |
+| W11-c leftover per boundary edge, late / early, beta 0.5 / 0.75 / 1.0 / 1.25 / 1.5 | **BOUNDARY-PROPORTIONAL** x 5 (1.01 / 1.02 / 1.06 / 1.00 / 0.81) | held (80 / 75 / 75 / 65 / 50%) |
+| W11-c slope of ln c against slope of ln(cone density) | **SAME CLOCK** (-6.09 against -6.57, difference +0.49) | **missed** (I gave SHALLOWER 80%) |
+
+Eleven of twelve registered calls held.
+
+**What lengthens the boundary at beta 0.75.** Net curvature, for 90% of the excess in B^2.
+This settles wave 10's open reading: the strain of the bound 5-7 pairs is not needed for the
+bulk of it. The history matters and the final count does not. The eight growths end with
+anywhere from 3 to 10 unpaired cones, yet their boundaries sit within 1.3% of one another
+relative to the history law, while the snapshot law scatters from 1.01 to 1.23.
+The verdict passed narrowly, though. The limit was 3%, the mean is 2.5%, every growth is high,
+and the cell mean rises from 1.010 at 2^17 to 1.025 at 2^22. Something small beyond net
+curvature is there, and this wave does not say what.
+
+**Beta 0.5: two effects, one of them new.** Six of the eight growths track one another and end
+at 1.073 [1.066, 1.082], with curvature carrying 82% of the excess: SHORT in the same direction
+as beta 0.75 and about three times larger. The other two (seeds 1203 and 1206, at 1.288 and
+1.544) follow the rest and then jump.
+
+*Post hoc, not registered (`disloc_dead_corner.py`, the same eight growths regrown, all
+matching the CSV).* **Both jumps are dead corners.** In each, two adjacent boundary nodes reach
+degree 7 and die together (N = 587,907 and 283,404). Closing either would raise the other to 8,
+past the rule's guard, so neither can ever close. This is the lost race of plain `sheet` one
+degree higher. More dead corners follow at the wound: 17 and 26 by 2^20. The six other growths
+have none at the end; each shows 5-11 that appear and heal. So waves 9 and 10's "no dead corner"
+was true of their growths but is not a property of `disloc`: two in 24 growths at beta 0.5 to
+date, too few for a rate. No beta 0.75 growth jumps, but those were not checked for dead corners
+directly.
+
+**The leftover keeps pace with the boundary at every beta tested.** c, the unpaired cones per
+boundary edge averaged over 2^16-2^20:
+
+| beta | c | c / cone density | forecast crossing size |
+|---|---|---|---|
+| 0.5 | 2.75e-3 +- 0.02e-3 | 0.37 | 2^18.4 |
+| 0.75 | 6.99e-4 +- 0.06e-4 | 0.43 | 2^22.6 |
+| 1.0 | 1.58e-4 +- 0.02e-4 | 0.50 | 2^27.0 |
+| 1.25 | 3.2e-5 +- 0.2e-5 | 0.53 | 2^31.7 |
+| 1.5 | 6.4e-6 +- 0.8e-6 | 0.62 | 2^36.4 |
+
+The forecast (descriptive) assumes n = cB continues and asks when B/sqrt(N) exceeds 1.3 times its
+value four octaves earlier. c falls with beta almost as fast as the cones themselves. The
+verdict is SAME CLOCK because the slopes differ by less than the frozen 0.6, but the bootstrap
+interval (+0.35 to +0.61) excludes zero, so the drift in c / density is real: each cone waits
+somewhat longer for its partner at higher beta.
+
+**What it says.** Nothing in these sizes suggests a flat phase. The leftover per unit of
+boundary is constant in size at all five betas, and under the law that makes the crossover late
+but not absent, roughly 4.5 octaves later per 0.25 in beta. At beta 1.0 and above `disloc` is
+**expected to cross**, not seen to: no growth there comes near it.
+
+**What it does not say.**
+- Beta 1.0 and above test the law only weakly: their excess over flat is 1-4%, and "HOLDS" there
+  would nearly be true of a flat disc. They carry the rate, not the law.
+- The forecasts at beta 1.0-1.5 extrapolate 7 to 16 octaves. Since the boundary runs slightly longer than the
+  law, and dead corners can come first, a real crossing may come earlier.
+- What adds the remaining 2.5% (beta 0.75) and 7% (beta 0.5) is not identified. The law has no
+  term for a rough or unevenly advancing front, which is the obvious suspect and untested.
+- The 5s sit +0.88 to +0.93 hops farther from node 0 than their 7s at every beta (descriptive).
+  That is the direction a lag behind the front gives; it does not predict c (pilots).
+
+Reproduce: `python boundary_law.py --scan --jobs 32 --jobs-large 8` (27 minutes on 32 cores, at
+most about 45 GB in use); `python boundary_law.py --read
+results/boundary_law_w11_20261217_072546.csv`; `python disloc_dead_corner.py`.
 
 ## Supporting-literature reproductions (2026-10-18, side quests, not pre-registered)
 
