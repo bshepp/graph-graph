@@ -3050,10 +3050,18 @@ density per node keeps falling.
   open; what is excluded is a flat phase beginning between 0.5 and 0.75.
 - At beta 0.75 the centre's ball follows the net-curvature law at every radius read
   (144/144, radii up to 500) while the boundary, at a radius near 1,100, is lengthening.
-  With 68 unpaired cones in 33 million nodes, net curvature is a small source. The disc law
-  does not read the radii where the excess is, so this wave cannot say whether the
-  boundary's growth is curvature or roughness. A candidate, mine and untested: the ~6,800
+  The disc law does not read the radii where the excess is, so this wave cannot say whether
+  the boundary's growth is curvature or roughness. A candidate, mine and untested: the ~6,800
   bound 5-7 pairs per growth are dislocations, which carry strain without net curvature.
+  *[Corrected 2026-12-15: this bullet also said "With 68 unpaired cones in 33 million nodes,
+  net curvature is a small source." That was wrong. The 68 are pooled over eight growths, 8.5
+  each, and by Gauss-Bonnet each adds pi/3 to the boundary's total turning: 8.9 against the
+  2 pi = 6.3 of a flat disc, so they more than double it. Post hoc, on this wave's CSV: if the
+  front lengthens by its turning, B^2 = b0^2 (N + (1/6) integral of n dN) with n = n7 - n5 and
+  b0 read at 2^14, and the observed boundary at 2^22 is 0.989 of that at beta 0.75 (range
+  0.960-1.030; 1.363 of the flat value) and 1.082 at beta 0.5 (1.016-1.165; 2.865 of flat).
+  So net curvature probably accounts for the lengthening at 0.75 and most of it at 0.5. Not
+  registered; wave 11 is drafted to test it on fresh seeds.]*
 - Eight seeds per cell; one variant; one rule constant.
 
 Reproduce: `python sheet_variants.py --scan10 --jobs 16` (about 30 minutes on 16 fast cores,

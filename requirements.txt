@@ -6,6 +6,7 @@ networkx>=2.6
 scipy>=1.7
 matplotlib>=3.5
 tqdm>=4.60
+psutil>=5.9  # boundary_law.py --scan only (memory-aware scheduling)
 
 # Optional: GPU acceleration for large scale
 # torch>=2.0
