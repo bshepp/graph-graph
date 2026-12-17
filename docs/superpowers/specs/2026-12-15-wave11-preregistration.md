@@ -89,6 +89,13 @@ growths were in progress; neither had written a row and nothing was read. The ru
 yield: below 4 GB the newest growth is dropped and requeued, and nothing new starts for five
 minutes. The number of yields is reported.
 
+*Second amendment, 2026-12-16, before any registered growth finished (venue only).* The owner
+approved cloud compute, and the workstation could hold only one 2^22 growth at a time, so all
+72 growths run instead on one EC2 r7a.8xlarge (32 cores; Python 3.12, numpy 2.4.2) from commit
+f8f41b4, `--scan --jobs 32 --jobs-large 8`, from 07:25 UTC on 2026-12-17. The eight pilot
+growths were first repeated there and matched the workstation's exactly. The local relaunch
+was stopped with no row written.
+
 ## Frozen readings (`python boundary_law.py --read CSV`)
 
 - **Gate 1:** no growth stalls, and the tracked B, 5s and 7s equal the final graph's in every
