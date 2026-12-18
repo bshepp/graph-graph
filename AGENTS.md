@@ -44,6 +44,11 @@ Beyond that:
   source.
 - Pre-registrations live in `docs/superpowers/specs/` (frozen before data; results go to
   [FINDINGS.md](FINDINGS.md), open design forks to [BRANCHES.md](BRANCHES.md)).
+- [SHEET.md](SHEET.md) is the standalone account of the `sheet` line (the rule, the lost
+  race, curvature, the repair rules). FINDINGS.md is the running log and is not rewritten:
+  later results revise earlier text with dated inline notes. When a result lands, add its
+  FINDINGS section, update the BRANCHES rows it touches, bring SHEET.md up to date if it
+  changes the `sheet` line, and add a README table row for any new script.
 - GPU / quantum extras in [requirements.txt](requirements.txt) are commented out
   intentionally. Don't enable them without an explicit ask.
 
@@ -60,7 +65,8 @@ points are plain `python <script>.py --help`-style CLIs documented in
 | > 500K | Not supported yet — see [SCALING.md](SCALING.md) before adding code |
 
 This limit is for rule simulation (`simulation*.py`). The `sheet` growth drivers
-(`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`) are standalone generators
+(`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`, `boundary_law.py`,
+`repair_rules.py`) are standalone generators
 that routinely reach 2^20–2^22 nodes.
 
 Analysis scripts (`measure.py`, `visualize.py`, `dimension.py`) all take a
@@ -75,6 +81,13 @@ Analysis scripts (`measure.py`, `visualize.py`, `dimension.py`) all take a
   vectorized version in [simulation_fast.py](simulation_fast.py), and expose via the
   `--rules` CLI flag. Add a one-line entry to the rules table in
   [README.md](README.md#rules).
+- New `sheet` rule variants: add a default-off name to `VARIANTS` in
+  [sheet_growth.py](sheet_growth.py) and branch on it inside `grow_sheet`; report it under
+  its own name, never as `sheet`. The default generator must stay bit-identical
+  (`python sheet_variants.py --validate` checks it), and the rejection-free sampler must
+  still see every valid event (`python sheet_sampler_audit.py --only VARIANT`). Growths
+  that back a claim are pre-registered first, with seeds, sizes and readings frozen;
+  pilots use separate seeds and are disclosed.
 - New measurements live in [measure.py](measure.py); new plots in
   [visualize.py](visualize.py). Don't inline analysis into the simulation loop.
 - No `pytest` suite — validate changes by running a small reproducible CLI
@@ -84,7 +97,9 @@ Analysis scripts (`measure.py`, `visualize.py`, `dimension.py`) all take a
   `dimension.py` (estimator vs. graphs of known dimension), `window_stability.py`,
   `braket_walks.py` (walks vs. analytic expectations), `async_engine.py`,
   `causal_sets.py`, `sheet_growth.py`, `sheet_variants.py` (default generator
-  unchanged), and `simulation_fast.py` (fast rules vs. the NetworkX reference).
+  unchanged), `boundary_law.py` and `repair_rules.py` (event tracking leaves the growth
+  unchanged and matches direct counts), and `simulation_fast.py` (fast rules vs. the
+  NetworkX reference).
 
 ## Pitfalls
 

@@ -13,6 +13,9 @@ from "node positions" — there are none).
 `AGENTS.md` holds the full agent-facing guide (architectural invariants, editing
 conventions, pitfalls). Read it before making non-trivial changes — it is authoritative
 where this file and it overlap. `README.md` is the project tour and CLI reference.
+`FINDINGS.md` is the empirical log (about 4,000 lines; search it, don't read it whole),
+`SHEET.md` the standalone account of the `sheet` line, and `BRANCHES.md` the registry of
+open questions.
 
 ## Commands
 
@@ -40,7 +43,8 @@ python braket_walks.py --validate
 | > 500K     | Not supported yet — see `SCALING.md`                                    |
 
 The size limit is for rule simulation (`simulation*.py`). The `sheet` growth drivers
-(`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`) are standalone generators
+(`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`, `boundary_law.py`,
+`repair_rules.py`) are standalone generators
 that routinely reach 2^20–2^22 nodes.
 
 Both write a pickle to `results/run_*.pkl`. Rules combine freely; available keys:

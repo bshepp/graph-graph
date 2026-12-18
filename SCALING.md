@@ -32,7 +32,8 @@ Full reasoning and citations: `FINDINGS.md` → "Scaling directions."
 ~10K to ~500K use the sparse path (`simulation_fast.py`, Phase 1 below). This matches
 README.md / CLAUDE.md / AGENTS.md. The rows above 10K are timing estimates only.
 (These limits are for rule simulation. The standalone `sheet` growth drivers --
-`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py` -- reach 2^20-2^22 nodes.)
+`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`, `boundary_law.py`,
+`repair_rules.py` -- reach 2^20-2^22 nodes.)
 
 Beyond ~10K nodes, NetworkX becomes impractical due to:
 - Python object overhead (each node/edge is a dict)

@@ -102,6 +102,12 @@ The key question is not whether individual nodes have different `d_eff` values (
 > from a disordered (expander) graph via local rewiring (a "bootstrapping
 > barrier"). The stable non-geometric phase is a candidate for the
 > dimensionally-incoherent / dark-matter regime described below.
+>
+> **Added 2026-12-18.** The barrier is about rewiring a disordered graph of fixed size.
+> Growth is a different matter: since 2026-09-27 a strictly local growth rule, `sheet`,
+> builds a window-stable two-dimensional disc from one triangle, up to a size set by its
+> rate strength. Its dimension is selected by a degree cap put in by hand, not
+> spontaneously. See [SHEET.md](SHEET.md).
 
 ### Phase 1: Local Dimension Estimator -- IMPLEMENTED
 

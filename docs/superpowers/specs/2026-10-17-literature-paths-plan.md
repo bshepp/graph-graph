@@ -32,3 +32,11 @@ without affecting waves 1-4.
 
 Cheapest first; anything that grows fresh graphs is pre-registered with seeds, sizes and
 readings fixed, and its detector validated on known cases before the run.
+
+## Status note (2026-12-18)
+
+Waves 1-5 were run on 2026-10-17 (FINDINGS, "Literature paths, wave 1" to "wave 5"). Wave
+5's section lists the three paths it left out (C2, C5 and C4); C4 ran later as `detach` in
+wave 9. Waves 6-12 followed from wave 5's results and from each other, not from this plan;
+each has its own pre-registration in this directory, and `SHEET.md` at the repository root
+tells that line in one place.

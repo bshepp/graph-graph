@@ -31,7 +31,7 @@ Nothing about the project's own emergence-first question changes.
 
 ## Status
 
-Core simulation plus a pre-registered measurement program (dimension audit, portals, async/causal steps, `sheet` growth and its rule variants, waves 1-12). Pre-registrations: `docs/superpowers/specs/`; results: FINDINGS.md; open branches: BRANCHES.md.
+Core simulation plus a pre-registered measurement program (dimension audit, portals, async/causal steps, `sheet` growth and its rule variants, waves 1-12). Pre-registrations: `docs/superpowers/specs/`; results: FINDINGS.md; the `sheet` line told on its own: SHEET.md; open branches: BRANCHES.md. The literature survey behind waves 1-5 is in `reports/`, with its working notes in `research_notes/`.
 
 ## Setup
 
@@ -65,7 +65,7 @@ Requires Python 3.10+. Core dependencies: `numpy`, `networkx`, `scipy`, `matplot
 | `shortcut_tolerance.py` | How many injected long-range shortcuts ("portals") can a coherent geometry host before the dimension field degrades? Survival curve of `defined_frac` / Moran's I vs. portal count, at fixed measurement radius |
 | `shortcut_censorship.py` | Do the geometry-maintaining rules (`prune`, `ricci`) censor portals by transport advantage? Tests the a-priori threshold prediction (detour-2 immune, detour ≥ 3 uniformly eligible) and whether `triadic` can weave a portal into the fabric before `prune` kills it |
 | `shortcut_walkers.py` | Who can use the portal? Classical hitting time + stationary occupancy vs. the exact CTQW infinite-time average, with/without a portal between far regions — a portal turns out to be *kinetic* classically (speed only) and *structural* quantum-mechanically (~50–130× long-run transfer). `--validate` self-checks the observable; `--generators adjacency laplacian` cross-checks for degree artifacts |
-| `FINDINGS.md` | Empirical log of the emergent-dimension experiments |
+| `FINDINGS.md` | Empirical log of every experiment, with misses and retractions left in place and revised by dated inline notes. For the `sheet` line, `SHEET.md` is the shorter way in |
 | `SHEET.md` | Standalone account of the `sheet` line, from the first flat disc through the lost race and curvature to the repair rules of waves 9-12: what is established, what is not, and a table of every variant |
 | `BRANCHES.md` | Living registry of research branches: every design fork's un-chosen options, with status and revival conditions — dormant branches, not dead leaves |
 | `braket_walks.py` | Quantum walk analysis: matrix-based CTQW vs. classical walks (experimental; runs on core deps) |
@@ -81,11 +81,11 @@ Requires Python 3.10+. Core dependencies: `numpy`, `networkx`, `scipy`, `matplot
 | `async_barrier.py` | Step 5: the bootstrapping barrier under **asynchronous** updates, paired against the synchronous rule on identical start graphs (`--validate`, `--gate0/1/1a/2`, `--long`) |
 | `spectral_flow.py` | Spectral dimension `d_s(t)` from lazy-walk return probability (Hutchinson trace), with a frozen flat / flow / runaway classifier; anchors include the Sierpinski gasket (`--validate`) |
 | `dp_decomposition.py` | Round 3 of the `d(p)` fine-structure hunt: exact per-radius decomposition of the fitted slope into log-ball-count contributions (`--validate`) |
-| `sheet_growth.py` | `sheet` generator: manifold-respecting frontier growth with wheel closure and coordination-dependent rates — a test of whether strictly local growth can produce a window-stable dimension (`--validate`, `--judge`, `--save-graphs` writes each final graph to `results/sheet_*.npz`). Rule variants exist only as `grow_sheet(variant=..., rate=...)` and are driven by `sheet_variants.py`; the default `variant='sheet'` is the registered generator |
-| `sheet_variants.py` | Labelled rule variants of `sheet` via `grow_sheet(variant=..., rate=...)`, never reported as `sheet`: relief / veto (`--scan`, wave 5); `--cap7` (C6: ball growth rate of saved cap-7 sheets against the Keller-Peyerimhoff bound ln 1.5); strict + relief hyperbolic-disc law (`--scan6/--read6`, wave 6); strict frozen corners (`--scan7/--read7`, wave 7); relief hex-area disc law (`--scan8/--read8`, wave 8); disloc / pent / eager / detach (`--scan9/--read9`, wave 9). `--validate` checks the default generator is unchanged |
+| `sheet_growth.py` | `sheet` generator: manifold-respecting frontier growth with wheel closure and coordination-dependent rates — a test of whether strictly local growth can produce a window-stable dimension (`--validate`, `--judge`, `--save-graphs` writes each final graph to `results/sheet_*.npz`). Rule variants (`relief`, `veto`, `strict`, `disloc`, `pent`, `eager`, `detach`, `bind1`, `bind`, `bindc`, `zip`, `zipbind`) exist only as `grow_sheet(variant=..., rate=...)`, are default-off, and are driven by `sheet_variants.py` (waves 5-10), `boundary_law.py` (wave 11) and `repair_rules.py` (wave 12); the default `variant='sheet'` is the registered generator |
+| `sheet_variants.py` | Labelled rule variants of `sheet` via `grow_sheet(variant=..., rate=...)`, never reported as `sheet`: relief / veto (`--scan`, wave 5); `--cap7` (C6: ball growth rate of saved cap-7 sheets against the Keller-Peyerimhoff bound ln 1.5); strict + relief hyperbolic-disc law (`--scan6/--read6`, wave 6); strict frozen corners (`--scan7/--read7`, wave 7); relief hex-area disc law (`--scan8/--read8`, wave 8); disloc / pent / eager / detach (`--scan9/--read9`, wave 9); `disloc` grown four times larger (`--scan10/--read10`, wave 10). `--validate` checks the default generator is unchanged |
 | `disloc_remainder.py` | Descriptive wave 9 follow-up: does `disloc`'s unpaired remainder n7 - n5 scale with the boundary or the area? Per-octave counts on unregistered seeds (`--seed`, `--nmax`) |
 | `boundary_law.py` | Wave 11: does the running count of unpaired cones set the boundary's length? Exact per-event tracking of cones and boundary edges on `relief` and `disloc` growths (`--scan`, memory-aware, `--resume CSV`; `--read CSV`; `--smoke`; `--validate`) |
-| `disloc_dead_corner.py` | Post hoc wave 11 follow-up: lists the permanent dead corners in `disloc` growths and the size at which each is born (`--seed`, `--count`, `--beta`, `--nmax`) |
+| `disloc_dead_corner.py` | Post hoc wave 11 follow-up: lists the permanent dead corners in `disloc` growths and the size at which each is born (`--seed`, `--count`, `--beta`, `--nmax`, `--jobs`) |
 | `repair_rules.py` | Wave 12: can a rule with no memory do what `disloc`'s credit does? Variants of `relief` that keep no record of past events: `bind1` / `bind` / `bindc` (a boundary node closes early at degree 5 beside an unpaired 7, reading one hop, two hops, or the local cluster) and `zip` (a boundary node at degree 7 closes by merging its two link ends). Exact per-event tracking including merges; growths stopped at their first failure for a failure rate (`--scan`, `--resume CSV`; `--read CSV`; `--pilot VARIANT:BETA:RATE:NMAX:STOP`; `--validate`) |
 | `sheet_sampler_audit.py` | Brute-force audit of `grow_sheet`'s rejection-free sampler: every valid event has a live bucket entry before every draw (waves 9 and 12; small graphs only; `--only VARIANT ...`) |
 | `sheet_transition.py` | Scan of the `sheet` rate strength beta between 1 and 2: crossover size N*(beta) from the boundary exponent, and which law (exponential crossover vs a finite beta_c) it follows (`--validate`, `--analyze`) |
@@ -413,6 +413,6 @@ Seven initial topologies are available via `--topology` in `simulation.py` / `si
 2. **Medium scale (100K nodes)** -- Look for emergent patterns (use `simulation_fast.py`)
 3. **Large scale (1M+ nodes)** -- GPU acceleration, serious exploration (see `SCALING.md`)
 
-The `sheet` growth program already reaches 2^20-2^22 nodes without a GPU: its drivers (`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`) are standalone generators, not rule simulations.
+The `sheet` growth program already reaches 2^20-2^22 nodes without a GPU: its drivers (`sheet_growth.py`, `sheet_variants.py`, `sheet_crossover.py`, `boundary_law.py`, `repair_rules.py`) are standalone generators, not rule simulations.
 
 

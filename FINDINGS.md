@@ -8,8 +8,14 @@
 
 A running record of what the emergence experiments have actually shown.
 Theory and framing live in [DIMENSIONAL_COHERENCE.md](DIMENSIONAL_COHERENCE.md);
-this file is the empirical log. All results are reproducible with the seeds
-shown via `dimension.py`, `track_dimension.py`, and the rules in `rules.py`.
+this file is the empirical log. Sections name the scripts and seeds that
+reproduce them. Later results revise earlier text with dated inline notes
+(*[superseded]*, *[revised]*) instead of rewriting it, so read a passage's notes
+before quoting it.
+
+Two shorter ways in: [SHEET.md](SHEET.md) is a standalone account of the `sheet`
+line (the `sheet` sections from 2026-09-27 on, most of waves 1 and 2, and waves
+5 to 12), and [BRANCHES.md](BRANCHES.md) lists what is open.
 
 ## The instrument
 
@@ -278,6 +284,10 @@ coherent dimension field, and the rules that erode extent erode its coherence.
 Reproduce: `python coherence.py --validate` then `python coherence.py`.
 
 ## Open threads
+
+> **Note (2026-12-18).** This list dates from the project's first phase, and every item
+> on it is now done, superseded or moot, as marked. The living list of what is open is
+> [BRANCHES.md](BRANCHES.md).
 
 - **Quantify the bootstrapping barrier (flagship negative):** *done (step 2)* --
   the obstruction now has a measured exponent. See "Quantified barrier" below.

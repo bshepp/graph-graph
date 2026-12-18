@@ -47,7 +47,7 @@ out-lists, memory notes, and FINDINGS asides. Practice, adopted 2026-08-11:
 | **Schedule-invariance of the barrier exponent, at power** | step 5: difference +0.010 ± 0.032, CI wider than the ±0.05 band | integer diameters of 10-18 are too coarse. Needs a continuous extent observable (mean eccentricity or mean pair distance) or ~4x the seeds; a new pre-registration either way | low-medium |
 | **Async events for `geometrize` and `ricci`** | step-5 scope: only `triadic` exists as an async event | the three-rule barrier claim is tested under async for one rule | low-medium |
 
-## OPEN (continued) — raised by the literature waves (2026-10-17 to 2026-10-19)
+## OPEN (continued) — raised by waves 1-12 (2026-10-17 to 2026-12-18)
 
 | branch | origin | why it's alive | cost |
 |---|---|---|---|

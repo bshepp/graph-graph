@@ -345,8 +345,10 @@ From [BRANCHES.md](BRANCHES.md), in the order I would take them:
 | check of the event sampler for every variant | `sheet_sampler_audit.py` |
 | pre-registrations | `docs/superpowers/specs/` |
 
-Every driver has `--validate`. The log gives the exact command for each result under
-"Reproduce". The registered CSVs are in `results/`, which is not under version control.
+Every driver has `--validate` except `disloc_dead_corner.py`, which only lists, and
+`sheet_sampler_audit.py`, which is itself a check. The log gives the exact command for each
+result under "Reproduce". The registered CSVs are in `results/`, which is not under version
+control.
 
 ## Glossary
 
