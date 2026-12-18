@@ -3196,14 +3196,18 @@ variants of `relief` were tested. In each, a node's only state is whether it has
   cone forms. The merge is refused, and the node closes as in `relief`, if the merged node
   would have degree above 7.
 
-**Why a merge.** The lost race is one lattice site filled twice. Two neighbouring boundary
-nodes that are each one triangle short of full have the same empty site in their gaps. Each
-side's attachment fills it with its own new node, and the rule cannot know the two are the
-same place. In any flat layout the two link ends of a boundary node with seven neighbours
-coincide, so merging them undoes the double filling. A merged node of degree 7 is a full
-turn, which is why 7 is the limit. The merge is an edge contraction; it is legal exactly when
-the existing no-pinch test passes, reads what a closure reads, and writes at distance two,
-as `triadic` does. It retires one node, so the node count is no longer monotone.
+**Why a merge.** A boundary node with seven neighbours has six triangles around it, a full
+turn. In any flat layout its two link ends therefore sit on the same lattice site: the site
+has been filled twice. That is what the lost race does. The waiting node's far link end
+already occupies the site next to it and its neighbour, and the attachment that wins the race
+puts a second node there from the neighbour's other side. The two are three steps apart
+along the boundary, and the rule cannot know they are the same place. Merging them undoes
+the double filling. A merged node of degree 7 is again a full turn, which is why 7 is the
+limit. The merge is an edge contraction; it is legal exactly when the existing no-pinch test
+passes, reads what a closure reads, and writes at distance two, as `triadic` does. It retires
+one node, so the node count is no longer monotone. (The pre-registration words the double
+filling loosely, as two nodes "each one triangle short of full"; the statement above is the
+exact one, and no frozen reading depends on it.)
 
 | reading | result | prediction |
 |---|---|---|
@@ -3283,7 +3287,8 @@ its first failure.
 
 **Compensating without a record leaks, and the leak scales with area.**
 - One hop is not enough. `bind1` makes 1.26 to 1.47 fives per seven in every growth (1.28
-  overall). Three of eight closed up below 2,000 nodes. The other five reached the
+  overall). Three of eight closed up below 2,000 nodes, the boundary shrinking to four
+  edges. The other five reached the
   65,536-node cap with 171 to 208 more 5s than 7s, and each formed dead pairs (the first
   between 2,172 and 4,540 nodes, 58 to 76 by the end). A new 7
   has three boundary neighbours, two of them not adjacent, and a node reading one hop cannot
@@ -3302,8 +3307,8 @@ its first failure.
   `disloc`, and 2.08 and 1.68 per boundary edge against 1.05. The registered cells at beta
   0.5 read the same way (AREA, AREA, BOUNDARY), but there the `bind` and `bindc` sheets have
   crossed, boundary and area grow nearly together, and the two scalings are hard to tell
-  apart (1.12 and 1.16 per boundary edge). At beta 1.0 `bindc`'s four leftover cones are all
-  still on the boundary and it reads BOUNDARY. This is what the credit's transport buys: an
+  apart (1.12 and 1.16 per boundary edge). At beta 1.0 `bindc` left four cones in eight
+  growths, all still on the boundary, and it reads BOUNDARY. This is what the credit's transport buys: an
   unspent credit rides outward, so nothing is ever unpaired for good.
 - The cones unpaired for good fall steeply with beta: 0.7% of cones at 0.5, 0.1% at 0.75, none
   of about 2,700 at 1.0. With the cone density that is a leak of roughly exp(-15 beta) per
@@ -3350,6 +3355,10 @@ its first failure.
 - Pilot, seed 9400, 2^15 nodes: the merged node has degree 4, an ordinary straight-boundary
   node, in 90% of merges at beta 0.75 and 66% at 0.5 (degree 5 in most of the rest).
 - Pilot only: applying both rules (`zipbind`) at beta 0.375 was no flatter than `zip`.
+- Post hoc, seed 9400, 2^15 nodes, on the account of the double filling above: in 52 of 52
+  merges at beta 0.75 and 225 of 231 at beta 0.5, one merged node is the far link end of the
+  closure that raised the node to 7, and the other was attached on that node's other
+  boundary edge, bringing it to the cap.
 
 Reproduce: `python repair_rules.py --scan --jobs 62` (47 minutes on 64 cores; the 2^22 growths
 take 26 minutes each); `python repair_rules.py --read
