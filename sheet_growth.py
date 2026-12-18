@@ -72,7 +72,8 @@ def _closable(adj: Adj, x: int, c: int, guard: Optional[int] = None
     return a, b
 
 
-VARIANTS = ('sheet', 'relief', 'veto', 'strict', 'disloc', 'pent', 'eager', 'detach')
+VARIANTS = ('sheet', 'relief', 'veto', 'strict', 'disloc', 'pent', 'eager', 'detach',
+            'bind1', 'bind', 'bindc', 'zip', 'zipbind')
 
 
 def _makes_dead(adj: Adj, nodes: Tuple[int, ...], c: int) -> bool:
@@ -176,15 +177,39 @@ def grow_sheet(n_nodes: int, c: int = 6, beta: float = 2.0,
     an empty neighbour set (ids stay birth order; `n_nodes` and checkpoints
     count live nodes); on_event gets kind 'detach' with nodes (w, *former
     neighbours). Nodes 0-2 never detach.
+
+    Wave 12 (on top of `relief`; none keeps any record of past events. A
+    node's only state is whether it has closed; its degree never changes
+    afterwards):
+    'bind': a closable boundary node at degree c - 1 closes at rate `rate`
+    (relative to the closure rate 1) while one of its closed neighbours has
+    degree c + 1 and no closed neighbour of degree c - 1 (a cone point that
+    is not yet paired). Reads two hops.
+    'bind1': the same reading one hop only: it closes while its own closed
+    neighbours include more degree-(c + 1) than degree-(c - 1) nodes.
+    'bindc': a cone point counts as unpaired while its cluster holds more
+    degree-(c + 1) than degree-(c - 1) nodes, the cluster being the closed
+    nodes of either kind connected to it through each other (followed to at
+    most 64 nodes; in practice two to four).
+    'zip': a boundary node at degree c + 1 closes by identifying its two link
+    ends a, b (one node with both neighbour sets; the node itself ends at
+    degree c) when the merged node would have degree at most c + 1; otherwise
+    it closes as in `relief`. The younger of a, b keeps its id with an empty
+    neighbour set, as in `detach`; on_event gets kind 'zip' with nodes
+    (x, kept, removed).
+    'zipbind': both.
     """
     if variant not in VARIANTS:
         raise ValueError(f"unknown variant {variant!r}")
-    guard = c + 1 if variant in ('relief', 'disloc', 'pent', 'eager') else c
+    guard = c + 1 if variant in ('relief', 'disloc', 'pent', 'eager', 'bind1',
+                                 'bind', 'bindc', 'zip', 'zipbind') else c
     rng = np.random.default_rng(seed)
     adj: Adj = [{1, 2}, {0, 2}, {0, 1}]
     kmax = 2 * c
     weight = np.exp(beta * (np.arange(kmax + 1) - kmax))
-    five = variant in ('disloc', 'pent')
+    bind = variant in ('bind1', 'bind', 'bindc', 'zipbind')
+    zipv = variant in ('zip', 'zipbind')
+    five = variant in ('disloc', 'pent') or bind
     detach = variant == 'detach'
     P5 = kmax + 1                         # degree-(c - 1) closures
     DET = kmax + 2                        # detachment of a degree-b node: DET + b
@@ -204,11 +229,37 @@ def grow_sheet(n_nodes: int, c: int = 6, beta: float = 2.0,
     credit: Dict[int, List[int]] = {}     # disloc: node -> credit ids
     holders: Dict[int, Set[int]] = {}     # disloc: credit id -> nodes
     n_credit = [0]
+    cone: Dict[int, int] = {}             # bind: closed node -> degree - c, if not 0
     n_live = 3
 
+    def cluster(y: int) -> Set[int]:
+        # bindc: the closed degree-(c - 1) and (c + 1) nodes joined to y through each other
+        seen, stack = {y}, [y]
+        while stack and len(seen) <= 64:
+            for z in adj[stack.pop()]:
+                if z in cone and z not in seen:
+                    seen.add(z)
+                    stack.append(z)
+        return seen
+
     def five_ok(x: int) -> bool:
-        return (len(adj[x]) == c - 1 and (variant == 'pent' or bool(credit.get(x)))
-                and _closable(adj, x, c, guard) is not None)
+        if len(adj[x]) != c - 1:
+            return False
+        if variant == 'bind1':
+            if sum(cone.get(y, 0) for y in adj[x]) < 1:
+                return False
+        elif variant == 'bindc':
+            if not any(cone.get(y) == 1 and sum(cone[z] for z in cluster(y)) > 0
+                       for y in adj[x]):
+                return False
+        elif bind:
+            if not any(cone.get(y) == 1
+                       and not any(cone.get(z) == -1 for z in adj[y])
+                       for y in adj[x]):
+                return False
+        elif variant != 'pent' and not credit.get(x):
+            return False
+        return _closable(adj, x, c, guard) is not None
 
     def push(u: int, v: int) -> None:
         e = (u, v) if u < v else (v, u)
@@ -317,14 +368,45 @@ def grow_sheet(n_nodes: int, c: int = 6, beta: float = 2.0,
                 continue
             x = cand[int(rng.integers(len(cand)))]
             a, bb = _closable(adj, x, c, guard)
+            if (zipv and len(adj[x]) == c + 1
+                    and len(adj[a]) + len(adj[bb]) - 1 <= c + 1):
+                keep, gone = (a, bb) if a < bb else (bb, a)
+                nb = list(adj[gone])
+                for y in nb:
+                    adj[y].discard(gone)
+                    if y != x:            # x is the one common neighbour
+                        adj[y].add(keep)
+                        adj[keep].add(y)
+                adj[gone] = set()
+                n_live -= 1
+                for y in nb:
+                    push(gone, y)         # invalidates entries on its old edges
+                refresh(keep)
+                for y in nb:
+                    if y != x:
+                        refresh(y)
+                if on_event is not None and on_event('zip', (x, keep, gone), adj):
+                    break
+                continue
             adj[a].add(bb)
             adj[bb].add(a)
             if variant == 'strict' and _makes_dead(adj, (x, a, bb), c):
                 adj[a].discard(bb)
                 adj[bb].discard(a)
                 continue                  # refused; re-offered when a degree changes
+            if bind and len(adj[x]) != c:
+                cone[x] = len(adj[x]) - c
             refresh(a)
             refresh(bb)
+            if variant == 'bindc' and x in cone:
+                for m in cluster(x):      # the cluster's count changed for all of it
+                    if cone[m] > 0:
+                        for y in list(adj[m]):
+                            refresh(y)
+            elif bind and cone.get(x, 0) > 0:
+                for y in list(adj[x]):    # their early closure reads x's degree
+                    if y != a and y != bb:
+                        refresh(y)
             if detach:
                 for y in adj[x]:              # x is interior now: its neighbours'
                     push_node(y)              # removability reads that

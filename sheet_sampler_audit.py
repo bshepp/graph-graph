@@ -54,13 +54,20 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--nodes', type=int, default=1500)
     ap.add_argument('--seed', type=int, default=7)
+    ap.add_argument('--only', nargs='+', default=None, metavar='VARIANT',
+                    help='audit only these variants')
     a = ap.parse_args()
     random.seed(a.seed)
     np.random.seed(a.seed)
     ok = True
     for v, beta, rate in (('sheet', 1.0, 1.0), ('relief', 0.5, 1.0), ('strict', 0.75, 1.0),
                           ('disloc', 0.5, 1.0), ('pent', 1.0, 1e-3), ('eager', 0.5, 4.0),
-                          ('detach', 1.0, math.exp(3.0)), ('detach', 0.75, math.exp(0.75 * 3.8))):
+                          ('detach', 1.0, math.exp(3.0)), ('detach', 0.75, math.exp(0.75 * 3.8)),
+                          ('bind1', 0.5, 1.0), ('bind', 0.5, 1.0), ('bind', 0.25, 16.0),
+                          ('bindc', 0.5, 1.0), ('bindc', 0.25, 1.0),
+                          ('zip', 0.5, 1.0), ('zip', 0.25, 1.0), ('zipbind', 0.25, 4.0)):
+        if a.only and v not in a.only:
+            continue
         counter = {'missing': 0, 'checks': 0}
         audited_grower(counter)(a.nodes, 6, beta, a.seed, variant=v, rate=rate)
         good = counter['missing'] == 0

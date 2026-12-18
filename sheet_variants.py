@@ -44,6 +44,9 @@ Wave 9 (docs/superpowers/specs/2026-10-19-wave9-preregistration.md), new variant
   pent    relief plus uncompensated degree-5 closures at a rate: the signed disc law
   eager   relief with the closure rate raised: the race law
   detach  sheet with reversible attachment (C4)
+
+Wave 12 (docs/superpowers/specs/2026-12-18-wave12-preregistration.md) has its own driver,
+`repair_rules.py`; its variants (bind, bindc, zip, zipbind) are checked by --validate here too.
 """
 
 import argparse
@@ -970,7 +973,9 @@ def _validate() -> bool:
     print(f"[{'PASS' if good else 'FAIL'}] eager at rate 1 is bit-identical to relief")
     ok &= good
     for v, beta, rate in (('disloc', 0.75, 1.0), ('pent', 1.0, 3e-5), ('eager', 0.75, 16.0),
-                          ('detach', 1.0, math.exp(3.0))):
+                          ('detach', 1.0, math.exp(3.0)), ('bind', 0.5, 1.0),
+                          ('bindc', 0.5, 1.0), ('zip', 0.375, 1.0),
+                          ('zipbind', 0.375, 1.0)):                # last four: wave 12
         raw = grow_sheet(40000, CAP, beta, 11, variant=v, rate=rate)
         adj = compact(raw)
         n = len(adj)
@@ -991,6 +996,12 @@ def _validate() -> bool:
         if v == 'detach':
             good &= len(raw) > n and all(raw[i] for i in range(3))
             extra = f"; {len(raw) - n} nodes detached"
+        if v in ('bind', 'bindc', 'zipbind'):
+            good &= len(i5) <= len(i7)
+            extra = f"; no more 5s than 7s"
+        if v in ('zip', 'zipbind'):
+            good &= len(raw) > n and bool(raw[0])
+            extra += f"; {len(raw) - n} nodes merged away"
         print(f"[{'PASS' if good else 'FAIL'}] {v}: Euler characteristic {n - E + F}, "
               f"non-manifold edges {bad}, Gauss-Bonnet {gb} = 6 + {len(i7)} - {len(i5)}{extra}")
         ok &= good
