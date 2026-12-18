@@ -30,6 +30,7 @@ out-lists, memory notes, and FINDINGS asides. Practice, adopted 2026-08-11:
 | **Ladder rung 2 remainder: curved-spacetime sprinkling** | causal-set instruments regain a consumer (e.g. the relative comparator gets used) | LORENTZIAN_SPIKE |
 | **Ladder rung 3: entanglement edges (stabilizer states, ER=EPR toys)** | owner prioritization | de-toying ladder 2026-07-16 |
 | **Ladder rung 4: action principle + universality (Metropolis at T, FSS across microrules)** | owner prioritization; carries the continuum-limit requirement the whole ladder points at | de-toying ladder 2026-07-16 |
+| **External-grade re-discussion** (the program grade "internally A, externally C"; umbrella `EPISTEMOLOGY.md` §3) | the owner holds it. Rung 1's checkpoint question ("do the bootstrapping barrier and the shortcut censorship survive when time is emergent?") is answered yes on the state graph: censorship (step 4, 2026-08-03) and the barrier (step 5, 2026-09-27; `triadic` only, schedule invariance underpowered). Step 3's negative stands (the event DAG is not manifold-like) and step 5's causal-future-growth half is not run. Until the discussion is held the grade stays externally C | de-toying ladder 2026-07-16 (rung 1 checkpoint); flagged as owed in the umbrella's `BRANCHES.md`, 2026-12-08 |
 
 ## OPEN (continued) — observations from stage 1 (2026-08-17)
 
