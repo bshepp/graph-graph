@@ -2999,6 +2999,9 @@ tested on `detach` or `strict`. One caveat about cost:
 `disloc`'s credit is a node-state token carried to neighbours, so it is local, but it is a
 conservation law written into the rule by hand. It shows what a rule must do to stay flat;
 it is not evidence that a rule without such bookkeeping would find it.
+*(Wave 12, 2026-12-18: two rules with no such record were then tested. `bindc`, which pairs
+by reading the local cluster, matches `disloc` at beta 0.75 and above; `zip`, which merges
+the doubled site instead of compensating for it, does better at every beta tested.)*
 
 Reproduce: `python sheet_variants.py --scan9 --jobs 24`; `--read9 CSV`;
 `python sheet_variants.py --validate`; `python sheet_sampler_audit.py`.
@@ -3164,6 +3167,194 @@ but not absent, roughly 4.5 octaves later per 0.25 in beta. At beta 1.0 and abov
 Reproduce: `python boundary_law.py --scan --jobs 32 --jobs-large 8` (27 minutes on 32 cores, at
 most about 45 GB in use); `python boundary_law.py --read
 results/boundary_law_w11_20261217_072546.csv`; `python disloc_dead_corner.py`.
+
+### Wave 12 (run 2026-12-18): a rule with no memory keeps the plane further than the credit does, by merging the doubled site
+
+*Pre-registration `docs/superpowers/specs/2026-12-18-wave12-preregistration.md` (commit
+ab8a0c0, before any registered growth). 312 fresh growths (seeds 1300-1307 and 1400-1431) on
+one EC2 c7a.16xlarge in 47 minutes, none failed (about $4.70 with pilots and checks; the
+instance, its key pair and its security group are deleted). CSV
+`results/repair_rules_w12_20261218_084550_8634.csv` (md5-verified copy), logs and pilots in
+`results/aws_logs_20261218/`, read with `repair_rules.py --read`.*
+
+**The owner did not review this pre-registration before the run.** It was written and run
+overnight on the instruction to continue. Its predictions were made after pilots on separate
+seeds (all disclosed in the file), so a high score below is a confirmation on fresh seeds, not
+a set of blind calls.
+
+**The question.** `disloc` keeps the plane with a credit: a token made by each degree-7 cone,
+carried along the boundary and spent once on a degree-5 node. Wave 9 called that a
+conservation law written in by hand. Can a rule that keeps no record do the same? Four
+variants of `relief` were tested. In each, a node's only state is whether it has closed.
+
+- **Compensate.** A closable boundary node at degree 5 closes early when it sees an unpaired 7
+  beside it. `bind1` reads its own neighbours (more 7s than 5s among them). `bind` reads two
+  hops (a neighbouring 7 with no closed 5 beside it). `bindc` reads the local cluster (a
+  neighbouring 7 whose cluster of touching 5s and 7s holds more 7s than 5s).
+- **Remove.** `zip`: a boundary node that has reached degree 7 closes by merging its two link
+  ends into one node, instead of joining them with an edge. It then closes at degree 6 and no
+  cone forms. The merge is refused, and the node closes as in `relief`, if the merged node
+  would have degree above 7.
+
+**Why a merge.** The lost race is one lattice site filled twice. Two neighbouring boundary
+nodes that are each one triangle short of full have the same empty site in their gaps. Each
+side's attachment fills it with its own new node, and the rule cannot know the two are the
+same place. In any flat layout the two link ends of a boundary node with seven neighbours
+coincide, so merging them undoes the double filling. A merged node of degree 7 is a full
+turn, which is why 7 is the limit. The merge is an edge contraction; it is legal exactly when
+the existing no-pinch test passes, reads what a closure reads, and writes at distance two,
+as `triadic` does. It retires one node, so the node count is no longer monotone.
+
+| reading | result | prediction |
+|---|---|---|
+| gate 1 (no stall, a disc, tracked counts equal the graph's) | **PASS** 304/304 | held (93%) |
+| gate 2, `relief` beta 1.0 control | **CROSSED** 8/8 | held (97%) |
+| `relief` beta 0.75 | **CROSSED** 8/8 | held (99%) |
+| `zip` beta 1.0, 2^20 | **FLAT** 8/8; no cone in any growth | held (95%); held (90%) |
+| `zip` beta 0.75, 2^22 | **FLAT** 8/8; no cone in any growth | held (85%); held (80%) |
+| `zip` beta 0.5, 2^20 | **UNDECIDED** (5 flat, 3 neither, 0 crossed) | "not CROSSED" held (90%); "FLAT" **missed** (I gave 60%) |
+| `disloc` beta 1.0 / 0.75 / 0.5 | **FLAT** 8/8 / **FLAT** 6/8 / **CROSSED** 8/8 | held (90 / 55 / 85%) |
+| `bind` beta 1.0 / 0.75 / 0.5 | **FLAT** 8/8 / **CROSSED** 8/8 / **CROSSED** 8/8 | held (85 / 70 / 95%) |
+| `bindc` beta 1.0 / 0.75 / 0.5 | **FLAT** 8/8 / **UNDECIDED** (5 flat, 3 neither) / **CROSSED** 8/8 | held (85 / 70 / 90%) |
+| W12-b leftover scaling, `bind` 0.5 and `bindc` 0.5 | **AREA**, **AREA** | held (85%, 80%) |
+| W12-b leftover scaling, `disloc` 0.5 and 0.75 | **BOUNDARY**, **BOUNDARY** | held (80%, 75%) |
+| W12-b fraction unpaired for good, `bind` | **FALLS WITH BETA** (slope -8.5 +- 1.2, two betas) | held (75%) |
+| W12-c order of `zip`'s failure | **HIGHER ORDER** (slope ratio 3.76) | held (85%) |
+| W12-c slope of ln(failures per node) | **-22.2 +- 0.8** | held (75%: between -26 and -18) |
+| W12-c first failures that are refused merges | **150 of 153** | held (85%: at least 90%) |
+| W12-d `bind1` | **OVER-PAIRS** 8/8 (1.28 fives per seven) | held (93%) |
+
+Twenty-six of twenty-seven registered calls held.
+
+**The rules side by side at 2^20 nodes.** Each cell gives the boundary ratio (B/sqrt(N) over
+its value four octaves earlier; flat is up to 1.15, crossed above 1.3) and the net unpaired
+cones per growth. Same eight seeds in every row.
+
+| rule | beta 0.5 | beta 0.75 | beta 1.0 |
+|---|---|---|---|
+| `relief` (no repair) | not grown | 3.87, 1369 | 3.21, 306 |
+| `bind` (two hops) | 3.21, 291 | 1.40, 13.4 | 1.05, 1.5 |
+| `bindc` (local cluster) | 2.27, 69 | 1.13, 3.2 | 1.02, 0.5 |
+| `disloc` (credit) | 1.65, 27 | 1.14, 4.0 | 1.03, 0.1 |
+| `zip` (merge) | 1.09, 2.4 | 1.00, 0 | 1.00, 0 |
+
+**`zip` at beta 0.75 is flat to 2^22, where `disloc` was not.** Eight growths of 4,194,304
+nodes: ratio 1.006 [0.995, 1.014], centre eccentricity growing as N^0.50 (0.496-0.502 over the
+last octave), no cone, no dead pair, every interior node at degree 6, after 6,676 merges per
+growth. Wave 10 read `disloc`
+UNDECIDED at this beta and size (ratio 1.24-1.29). At beta 1.0 `zip` made 329 merges per
+growth and no cone. At beta 0.5 it left 19 cones in 8.4 million nodes, one to five per
+growth; five growths read flat (1.00-1.05) and three read neither (1.16-1.20). That is the
+registered miss: I called the cell FLAT at 60%.
+
+**What ends `zip`'s plane, and how often.** 192 growths were stopped at their first failure:
+
+| beta | failed | nodes grown | failures per node [95%] | merges per node |
+|---|---|---|---|---|
+| 0.3125 | 32/32 | 2.5e5 | 1.27e-4 [0.87e-4, 1.80e-4] | 2.08e-2 |
+| 0.375 | 32/32 | 7.3e5 | 4.41e-5 [3.0e-5, 6.2e-5] | 1.48e-2 |
+| 0.4375 | 32/32 | 2.1e6 | 1.56e-5 [1.06e-5, 2.19e-5] | 1.04e-2 |
+| 0.5 | 31/32 | 1.2e7 | 2.61e-6 [1.78e-6, 3.71e-6] | 7.32e-3 |
+| 0.5625 | 19/32 | 3.7e7 | 5.11e-7 [3.08e-7, 7.99e-7] | 5.02e-3 |
+| 0.625 | 7/32 | 6.1e7 | 1.14e-7 [0.46e-7, 2.35e-7] | 3.43e-3 |
+
+The failure rate fits 0.17 exp(-22.2 beta) per node. Merges, which count the lost race itself,
+fit 0.14 exp(-5.92 beta), close to wave 1's 0.15 exp(-6.44 beta) for the first dead corner. So
+the merge turns a first-order failure into one 3.76 times as steep in beta: the rate of a
+`zip` failure goes as nearly the fourth power of the rate of a lost race. The rate is
+constant in size (pooled Weibull shape 1.11, n = 192). Of 153 first failures, 150 are refused
+merges and 3 are dead pairs. At a refused merge the link ends have degrees 3 and 6 in 72 cases
+(the second is itself a boundary node at the cap), 4 and 5 in 62, and 4 and 6 or 5 and 5 in
+16. In each the merged node would have degree 8 or 9, more than a full turn. My reading is
+that the overlap is then more than one site, which one merge cannot undo; that was not
+measured.
+
+The full-size growths were not used in the fit. At beta 0.5 the law predicts 21 cones in the
+eight growths and 19 formed, which is consistent with failures continuing at the same rate
+after the first. At beta 0.75 it predicts 0.32 failures in the 33.5 million nodes grown and
+none formed, which does not test it.
+
+**Extrapolated, not observed:** if the fitted law continued, one failure would be expected by
+about 2^26.6 nodes at beta 0.75, 2^34.6 at beta 1.0, 2^50.7 at 1.5 and 2^66.7 at 2.0. Wave 11's
+forecast for `disloc` to read crossed was 2^22.6, 2^27.0 and 2^36.4 at beta 0.75, 1.0 and 1.5.
+Plain `sheet` at beta 2 meets its first dead corner after 3 to 4 million nodes, about 2^22.
+The two kinds of size are not the same thing: a sheet reads crossed only some octaves after
+its first failure.
+
+**Compensating without a record leaks, and the leak scales with area.**
+- One hop is not enough. `bind1` makes 1.26 to 1.47 fives per seven in every growth (1.28
+  overall). Three of eight closed up below 2,000 nodes. The other five reached the
+  65,536-node cap with 171 to 208 more 5s than 7s, and each formed dead pairs (the first
+  between 2,172 and 4,540 nodes, 58 to 76 by the end). A new 7
+  has three boundary neighbours, two of them not adjacent, and a node reading one hop cannot
+  see that the 7 already has a partner.
+- Two hops under-pairs. `bind` leaves 4.0% of its cones unpaired at beta 0.5, 0.8% at 0.75
+  and 0.4% at 1.0. Of the 2,327 left at beta 0.5, 1,653 are 7s that have a 5 beside them but
+  share it with another 7 (counted by subtraction): an early closure often raises its own
+  link end to 7, and that new 7 already has a 5 beside it.
+- The local cluster fixes the sharing and leaves the rest: `bindc` leaves 0.9%, 0.2% and
+  0.15%. What remains is mostly cones whose neighbours all closed without one of them closing
+  at degree 5: 434 of the 554 left at beta 0.5. A 7 can be paired only while it touches the
+  boundary.
+- The leftover of `bind` and `bindc` keeps pace with the area, where `disloc`'s keeps pace
+  with the boundary. The clean cell is beta 0.75, where all three sheets are still near
+  flat: late over early is 1.22 and 0.93 per node for `bind` and `bindc` against 0.56 for
+  `disloc`, and 2.08 and 1.68 per boundary edge against 1.05. The registered cells at beta
+  0.5 read the same way (AREA, AREA, BOUNDARY), but there the `bind` and `bindc` sheets have
+  crossed, boundary and area grow nearly together, and the two scalings are hard to tell
+  apart (1.12 and 1.16 per boundary edge). At beta 1.0 `bindc`'s four leftover cones are all
+  still on the boundary and it reads BOUNDARY. This is what the credit's transport buys: an
+  unspent credit rides outward, so nothing is ever unpaired for good.
+- The cones unpaired for good fall steeply with beta: 0.7% of cones at 0.5, 0.1% at 0.75, none
+  of about 2,700 at 1.0. With the cone density that is a leak of roughly exp(-15 beta) per
+  node, a little over twice the slope of the lost race, from two betas. At beta 0.75 and 1.0
+  `bindc` and `disloc` are not distinguishable at 2^20: ratios 1.13 and 1.14, then 1.02 and
+  1.03. Their verdicts at 0.75 (UNDECIDED and FLAT) differ by one growth.
+
+**What it says.**
+- Wave 9's caveat is answered: bookkeeping is not needed. A memoryless merge does at least as
+  well as the credit at every beta tested and clearly better at 0.5 and 0.75, and a
+  memoryless pairing rule matches the credit at beta 0.75 and above over the sizes grown.
+- Removing the double filling beats compensating for it. `zip` leaves no curvature to cancel,
+  so it has no leftover and no pairs.
+- The wording stays "delayed, not prevented". `zip`'s failure rate is nonzero at every beta
+  measured, and its failures are permanent cones exactly like `relief`'s.
+
+**What it does not say.**
+- Nothing about sizes beyond those grown. The forecast sizes lie 5 to 45 octaves beyond the
+  largest growth and at betas above the largest one measured (0.625). The fit is also not a
+  clean exponential: the slope between neighbouring betas steepens from about -17 below
+  0.4375 to about -25 above it.
+- Nothing about what a `zip` sheet does after several failures. At beta 0.5 three of eight
+  growths had already left the flat range with two to five cones.
+- `zip` changes what the rule may do: it merges nodes. The two knobs remain (c selects
+  flatness, beta compactness), and the sheet is still a triangular-lattice patch assembled
+  without coordinates.
+- `bindc` follows a cluster with no fixed reading distance (capped at 64 nodes; two to four
+  in practice), so it is less local than the others.
+- The slope of the leak in `bind` and `bindc` rests on two betas.
+
+*Descriptive, not registered.*
+- Wave 11's history law, observed over predicted, runs from 0.999 to 1.077 across the
+  fourteen cells. By wave 11's 3% limit it holds in eleven and is short in three (`disloc`
+  0.5 at 1.077, `bindc` 0.5 at 1.054, `bindc` 0.75 at 1.040). The shortfall is largest where
+  5-7 pairs are densest: in units of the flat B^2,
+  the boundary exceeds the law by 0.39-0.67 for the three pairing rules at beta 0.5, 0.06-0.10
+  at 0.75 and 0.01-0.03 at 1.0, roughly in proportion to the density of pairs. `zip`, which
+  makes no pairs, exceeds it by 0.005-0.026. `relief`, which makes cones without partners, is
+  off by +0.10 and -0.05 on a B^2 of 42 and 20 times flat, within 0.3%. This points at the
+  pairs as the source of the small excess wave 11 left open. It is suggestive only: `relief`'s
+  absolute numbers are as large as the pairing rules' at beta 0.75.
+- No dead pair formed in any of the 112 growths taken to full size (`bind1` aside),
+  including eight more `disloc` growths at beta 0.5 (now 2 in 32 there).
+- Pilot, seed 9400, 2^15 nodes: the merged node has degree 4, an ordinary straight-boundary
+  node, in 90% of merges at beta 0.75 and 66% at 0.5 (degree 5 in most of the rest).
+- Pilot only: applying both rules (`zipbind`) at beta 0.375 was no flatter than `zip`.
+
+Reproduce: `python repair_rules.py --scan --jobs 62` (47 minutes on 64 cores; the 2^22 growths
+take 26 minutes each); `python repair_rules.py --read
+results/repair_rules_w12_20261218_084550_8634.csv`; checks: `python repair_rules.py
+--validate`, `python sheet_sampler_audit.py --only bind bindc zip`.
 
 ## Supporting-literature reproductions (2026-10-18, side quests, not pre-registered)
 

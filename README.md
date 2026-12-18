@@ -31,7 +31,7 @@ Nothing about the project's own emergence-first question changes.
 
 ## Status
 
-Core simulation plus a pre-registered measurement program (dimension audit, portals, async/causal steps, `sheet` growth and its rule variants, waves 1-10). Pre-registrations: `docs/superpowers/specs/`; results: FINDINGS.md; open branches: BRANCHES.md.
+Core simulation plus a pre-registered measurement program (dimension audit, portals, async/causal steps, `sheet` growth and its rule variants, waves 1-12). Pre-registrations: `docs/superpowers/specs/`; results: FINDINGS.md; open branches: BRANCHES.md.
 
 ## Setup
 
